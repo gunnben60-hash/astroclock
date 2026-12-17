@@ -632,6 +632,8 @@ function drawClock(data) {
     { degrees: -12, color: "#818783", width: 1 },
     { degrees: -18, color: "#818783", width: 1 },
   ];
+  const displayWidth = canvas.getBoundingClientRect().width;
+  const altitudeLineScale = displayWidth > 0 ? Math.max(1, 720 / displayWidth) : 1;
   context.save();
   context.beginPath();
   context.arc(center, center, 327, 0, Math.PI * 2);
@@ -647,7 +649,7 @@ function drawClock(data) {
       context.arc(center, center + shape.centerY, shape.radius, 0, Math.PI * 2);
     }
     context.strokeStyle = altitudeLine.color;
-    context.lineWidth = altitudeLine.width;
+    context.lineWidth = altitudeLine.width * altitudeLineScale;
     context.stroke();
   }
   context.restore();
@@ -973,6 +975,10 @@ canvas.addEventListener("pointercancel", () => {
     window.cancelAnimationFrame(dragFrame);
     applyDragShift();
   }
+});
+
+window.addEventListener("resize", () => {
+  if (currentData) drawClock(currentData);
 });
 
 window.setInterval(() => {
