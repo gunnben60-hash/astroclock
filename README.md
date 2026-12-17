@@ -1,5 +1,16 @@
 # Astronomische Berechnungen zu Erde, Sonne und Mond
 
+## Web-Version
+
+Die Web-Version verwendet eine stereografische Projektion der Himmelskoordinaten.
+Ekliptik, Sonnenwendkreise, Horizont, Dämmerungslinien und temporale Stunden
+werden mit derselben Projektion dargestellt. Der äußere Sonnenwendkreis bleibt
+innerhalb der Stundenskala.
+
+Mit `npm install` die Abhängigkeiten installieren, mit `npm run dev` die
+Entwicklungsansicht starten oder mit `npm run build` die fertige Version in
+`dist` erstellen. Die Tests laufen mit `npm test`.
+
 ## Astronomische Uhr
 
 Datei:

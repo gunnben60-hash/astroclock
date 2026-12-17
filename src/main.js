@@ -2,6 +2,8 @@ import { calculateAstroData } from "../astro-calculations.js";
 import {
   OBLIQUITY_DEGREES,
   OBLIQUITY_RADIANS,
+  altitudeArcPoints,
+  clipAltitudeLine,
   declinationForRadius,
   projectAltitudeLine,
   projectDeclination,
@@ -634,26 +636,24 @@ function drawClock(data) {
   ];
   const displayWidth = canvas.getBoundingClientRect().width;
   const altitudeLineScale = displayWidth > 0 ? Math.max(1, 720 / displayWidth) : 1;
-  context.save();
-  context.beginPath();
-  context.arc(center, center, 327, 0, Math.PI * 2);
-  context.clip();
   for (const altitudeLine of altitudeLines) {
     const altitude = altitudeLine.degrees * Math.PI / 180;
-    const shape = projectAltitudeLine(latitude, altitude);
+    const shape = clipAltitudeLine(projectAltitudeLine(latitude, altitude), 327);
+    if (!shape) continue;
     context.beginPath();
     if (shape.type === "line") {
-      context.moveTo(center - 327, center + shape.y);
-      context.lineTo(center + 327, center + shape.y);
+      context.moveTo(center - shape.halfLength, center + shape.y);
+      context.lineTo(center + shape.halfLength, center + shape.y);
     } else {
-      context.arc(center, center + shape.centerY, shape.radius, 0, Math.PI * 2);
+      for (const [index, point] of altitudeArcPoints(shape).entries()) {
+        if (index === 0) context.moveTo(center + point.x, center + point.y);
+        else context.lineTo(center + point.x, center + point.y);
+      }
     }
     context.strokeStyle = altitudeLine.color;
     context.lineWidth = altitudeLine.width * altitudeLineScale;
     context.stroke();
   }
-  context.restore();
-
   const horizonSamples = 720;
   context.strokeStyle = "#d2ad43";
   context.lineWidth = 1.15;
