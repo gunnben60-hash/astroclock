@@ -635,7 +635,9 @@ function drawClock(data) {
     { degrees: -18, color: "#818783", width: 1 },
   ];
   const displayWidth = canvas.getBoundingClientRect().width;
-  const altitudeLineScale = displayWidth > 0 ? Math.max(1, 720 / displayWidth) : 1;
+  const altitudeLineScale = displayWidth > 0
+    ? Math.max(1, 720 / Math.max(displayWidth, 600), 720 * 0.6 / displayWidth)
+    : 1;
   for (const altitudeLine of altitudeLines) {
     const altitude = altitudeLine.degrees * Math.PI / 180;
     const shape = clipAltitudeLine(projectAltitudeLine(latitude, altitude), 327);
