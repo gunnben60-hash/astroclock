@@ -1,4 +1,11 @@
 import { calculateAstroData } from "../astro-calculations.js";
+import {
+  OBLIQUITY_DEGREES,
+  OBLIQUITY_RADIANS,
+  declinationForRadius,
+  projectAltitudeLine,
+  projectDeclination,
+} from "./projection.js";
 
 const DEFAULT_LOCATION = {
   latitude: 50.75,
@@ -14,7 +21,6 @@ const FALLBACK_TIME_ZONES = [
 const CLIENT_TIME_ZONE = new Intl.DateTimeFormat().resolvedOptions().timeZone
   || DEFAULT_LOCATION.timeZone;
 const SYMBOLS = ["♈︎", "♉︎", "♊︎", "♋︎", "♌︎", "♍︎", "♎︎", "♏︎", "♐︎", "♑︎", "♒︎", "♓︎"];
-const OBLIQUITY_RADIANS = 23.43928 * Math.PI / 180;
 const LUNAR_ORBIT_INCLINATION_RADIANS = 5.145 * Math.PI / 180;
 const PLANET_SYMBOLS = {
   Mercury: "☿",
@@ -483,7 +489,7 @@ function getMoonLightDirection(moon, sun, siderealAngle) {
   ), 0);
   const dialPoint = (body) => {
     const angle = siderealAngle - body.rightAscension + Math.PI;
-    const radius = 216 + body.declinationDegrees / 23.44 * 72;
+    const radius = projectDeclination(body.declinationDegrees);
     return {
       x: 360 - Math.sin(angle) * radius,
       y: 360 + Math.cos(angle) * radius,
@@ -568,7 +574,7 @@ function drawTwilightShading(targetContext, latitudeRadians) {
       const radius = Math.hypot(deltaX, deltaY);
       if (radius > 327) continue;
 
-      const declination = (radius - 216) / 72 * 23.44 * Math.PI / 180;
+      const declination = declinationForRadius(radius) * Math.PI / 180;
       const cosHourAngle = radius > 0 ? -deltaY / radius : -1;
       const sinAltitude = sinLatitude * Math.sin(declination)
         + cosLatitude * Math.cos(declination) * cosHourAngle;
@@ -603,60 +609,50 @@ function drawClock(data) {
     x: center - Math.sin(angle) * radius,
     y: center + Math.cos(angle) * radius,
   });
+  const innerTropicRadius = projectDeclination(-OBLIQUITY_DEGREES);
 
   context.strokeStyle = "#d8d9cf";
   context.lineWidth = 1;
   context.beginPath();
   context.arc(center, center, 327, 0, Math.PI * 2);
   context.stroke();
-  for (const radius of [288, 216, 144]) {
+  for (const declination of [OBLIQUITY_DEGREES, 0, -OBLIQUITY_DEGREES]) {
     context.beginPath();
-    context.arc(center, center, radius, 0, Math.PI * 2);
-    context.strokeStyle = radius === 216 ? "#e4b458" : "#d2ad43";
-    context.lineWidth = radius === 216 ? 1 : 1.15;
+    context.arc(center, center, projectDeclination(declination), 0, Math.PI * 2);
+    context.strokeStyle = declination === 0 ? "#e4b458" : "#d2ad43";
+    context.lineWidth = declination === 0 ? 1 : 1.15;
     context.stroke();
   }
 
   const latitude = location.latitude * Math.PI / 180;
   drawTwilightShading(context, latitude);
-  const horizonSamples = 720;
   const altitudeLines = [
     { degrees: 0, color: "#66766e", width: 1.8 },
     { degrees: -6, color: "#929894", width: 1 },
     { degrees: -12, color: "#818783", width: 1 },
     { degrees: -18, color: "#818783", width: 1 },
   ];
+  context.save();
+  context.beginPath();
+  context.arc(center, center, 327, 0, Math.PI * 2);
+  context.clip();
   for (const altitudeLine of altitudeLines) {
     const altitude = altitudeLine.degrees * Math.PI / 180;
-    let drawingLine = false;
+    const shape = projectAltitudeLine(latitude, altitude);
     context.beginPath();
-    for (let sample = 0; sample <= horizonSamples; sample += 1) {
-      const azimuth = Math.PI * 2 * sample / horizonSamples;
-      const declination = Math.asin(
-        Math.sin(latitude) * Math.sin(altitude)
-        - Math.cos(latitude) * Math.cos(azimuth) * Math.cos(altitude),
-      );
-      const hourAngle = Math.atan2(
-        Math.sin(latitude) * Math.cos(azimuth)
-          + Math.cos(latitude) * Math.tan(altitude),
-        Math.sin(azimuth),
-      ) + Math.PI / 2;
-      const declinationDegrees = declination * 180 / Math.PI;
-      const radius = 216 + declinationDegrees / 23.44 * 72;
-      if (radius <= 0 || radius > 327) {
-        drawingLine = false;
-        continue;
-      }
-      const point = polar(hourAngle, radius);
-      if (drawingLine) context.lineTo(point.x, point.y);
-      else context.moveTo(point.x, point.y);
-      drawingLine = true;
+    if (shape.type === "line") {
+      context.moveTo(center - 327, center + shape.y);
+      context.lineTo(center + 327, center + shape.y);
+    } else {
+      context.arc(center, center + shape.centerY, shape.radius, 0, Math.PI * 2);
     }
     context.strokeStyle = altitudeLine.color;
     context.lineWidth = altitudeLine.width;
     context.stroke();
   }
+  context.restore();
 
+  const horizonSamples = 720;
   context.strokeStyle = "#d2ad43";
   context.lineWidth = 1.15;
   for (let hourDivision = -5; hourDivision <= 5; hourDivision += 1) {
@@ -674,14 +670,15 @@ function drawClock(data) {
       const declinationDegrees = declination * 180 / Math.PI;
       const visibleDayArc = (hourAngle > 0 && hourAngle < Math.PI)
         || (hourAngle > Math.PI && hourAngle < Math.PI * 1.5);
-      if (!visibleDayArc || declinationDegrees < -23.44 || declinationDegrees > 23.44) {
+      if (!visibleDayArc || declinationDegrees < -OBLIQUITY_DEGREES
+        || declinationDegrees > OBLIQUITY_DEGREES) {
         drawingTemporalLine = false;
         continue;
       }
 
       const spanFromMeridian = (Math.PI - hourAngle) / 6;
       const angle = Math.PI + spanFromMeridian * hourDivision;
-      const radius = 216 + declinationDegrees / 23.44 * 72;
+      const radius = projectDeclination(declinationDegrees);
       const point = polar(angle, radius);
       if (drawingTemporalLine) context.lineTo(point.x, point.y);
       else context.moveTo(point.x, point.y);
@@ -712,8 +709,8 @@ function drawClock(data) {
   for (let index = 0; index < 12; index += 1) {
     const boundaryRightAscension = eclipticLongitudeToRightAscension(index * 30);
     const angle = siderealAngle - boundaryRightAscension + Math.PI;
-    const inner = polar(angle, 112);
-    const outer = polar(angle, 144);
+    const inner = polar(angle, innerTropicRadius * 112 / 144);
+    const outer = polar(angle, innerTropicRadius);
     context.beginPath();
     context.moveTo(inner.x, inner.y);
     context.lineTo(outer.x, outer.y);
@@ -721,7 +718,7 @@ function drawClock(data) {
     context.lineWidth = index === 0 ? 1.8 : 1.15;
     context.stroke();
     const signRightAscension = eclipticLongitudeToRightAscension(index * 30 + 15);
-    const sign = polar(siderealAngle - signRightAscension + Math.PI, 127);
+    const sign = polar(siderealAngle - signRightAscension + Math.PI, innerTropicRadius * 127 / 144);
     context.fillStyle = "#4e6258";
     context.font = "17px 'Segoe UI Symbol', 'Noto Sans Symbols 2', serif";
     context.fillText(SYMBOLS[index], sign.x, sign.y);
@@ -734,7 +731,7 @@ function drawClock(data) {
       const longitude = eclipticLongitudeAt(sample / 360);
       const equatorial = eclipticToEquatorial(longitude, latitudeAt(longitude));
       const angle = siderealAngle - equatorial.rightAscension + Math.PI;
-      const radius = 216 + equatorial.declinationDegrees / 23.44 * 72;
+      const radius = projectDeclination(equatorial.declinationDegrees);
       const point = polar(angle, radius);
       if (sample === 0) context.moveTo(point.x, point.y);
       else context.lineTo(point.x, point.y);
@@ -774,7 +771,7 @@ function drawClock(data) {
   ]) {
     const equatorial = eclipticToEquatorial(node.longitude, 0);
     const angle = siderealAngle - equatorial.rightAscension + Math.PI;
-    const radius = 216 + equatorial.declinationDegrees / 23.44 * 72;
+    const radius = projectDeclination(equatorial.declinationDegrees);
     const point = polar(angle, radius);
     context.beginPath();
     context.arc(point.x, point.y, 9, 0, Math.PI * 2);
@@ -816,7 +813,7 @@ function drawClock(data) {
   ].sort((left, right) => right.body.distanceAU - left.body.distanceAU);
   for (const item of bodies) {
     const angle = siderealAngle - item.body.rightAscensionHours * Math.PI / 12 + Math.PI;
-    const radius = 216 + item.body.declinationDegrees / 23.44 * 72;
+    const radius = projectDeclination(item.body.declinationDegrees);
     const point = polar(angle, radius);
     context.beginPath();
     context.moveTo(center, center);
