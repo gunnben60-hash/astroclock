@@ -12,78 +12,78 @@
 </head>
 <body>
   <main class="workspace">
-    <section class="clock-column" aria-label="Astronomische Uhr">
+    <section class="clock-column" data-i18n-aria-label="app.sectionLabel">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">BEOBACHTUNGSSTATION <span id="coordinates-label">50.7500° N · 13.0667° E</span></p>
+          <p class="eyebrow"><span data-i18n="app.observationStation"></span> <span id="coordinates-label">50.7500° N · 13.0667° E</span></p>
           <h1>Astrologion</h1>
         </div>
-        <button id="live-button" class="live-button" type="button" title="Zur aktuellen Zeit wechseln"><span class="live-dot"></span> LIVE</button>
+        <button id="live-button" class="live-button" type="button" data-i18n-title="app.liveTitle"><span class="live-dot"></span> LIVE</button>
       </div>
       <div class="clock-frame">
-        <canvas id="astro-clock" width="720" height="720" role="img" aria-label="Astronomische 24-Stunden-Uhr mit Sonne, Mond, Planeten und Tierkreis"></canvas>
-        <div class="clock-caption"><span>LOKALZEIT</span><strong id="clock-time">--:--</strong></div>
+        <canvas id="astro-clock" width="720" height="720" role="img" data-i18n-aria-label="app.clockAriaLabel"></canvas>
+        <div class="clock-caption"><span data-i18n="app.localTime"></span><strong id="clock-time">--:--</strong></div>
       </div>
       <div class="clock-controls">
-        <button class="icon-button" id="previous-day" type="button" aria-label="Einen Tag zurück" title="Einen Tag zurück">←</button>
-        <label class="datetime-control"><span class="sr-only">Datum und Uhrzeit</span><input id="datetime-input" type="datetime-local" step="60"></label>
-        <button class="icon-button" id="next-day" type="button" aria-label="Einen Tag weiter" title="Einen Tag weiter">→</button>
-        <button class="text-button" id="now-button" type="button">Jetzt</button>
-        <label class="historical-control"><span class="sr-only">Historisches Ereignis auswählen</span><select id="historical-event" aria-label="Historisches Ereignis auswählen">
-          <option value="">Historisches Ereignis</option>
-          <option value="1186-09-23">Große Konjunktion im Toledo-Brief · 23.09.1186</option>
-          <option value="1524-03-01">Große Flut nach Stöffler · 01.03.1524</option>
-          <option value="2020-12-21">Große Konjunktion · 21.12.2020</option>
+        <button class="icon-button" id="previous-day" type="button" data-i18n-aria-label="app.previousDay" data-i18n-title="app.previousDay">←</button>
+        <label class="datetime-control"><span class="sr-only" data-i18n="app.dateTime"></span><input id="datetime-input" type="datetime-local" step="60"><span id="datetime-display" class="datetime-display" aria-hidden="true"></span></label>
+        <button class="icon-button" id="next-day" type="button" data-i18n-aria-label="app.nextDay" data-i18n-title="app.nextDay">→</button>
+        <button class="text-button" id="now-button" type="button" data-i18n="app.now"></button>
+        <label class="historical-control"><span class="sr-only" data-i18n="app.historicalEvent"></span><select id="historical-event" data-i18n-aria-label="app.historicalEvent">
+          <option value="" data-i18n="app.historicalEventPlaceholder"></option>
+          <option value="1186-09-23" data-i18n="app.historicalToledo"></option>
+          <option value="1524-03-01" data-i18n="app.historicalFlood"></option>
+          <option value="2020-12-21" data-i18n="app.historicalConjunction"></option>
         </select></label>
       </div>
     </section>
 
-    <aside class="data-column" aria-label="Astronomische Daten">
+    <aside class="data-column" data-i18n-aria-label="app.dataSectionLabel">
       <section class="data-section now-section">
-        <div class="section-kicker"><span>ZEIT &amp; ORT</span><span class="section-index">01</span></div>
+        <div class="section-kicker"><span data-i18n="app.timeAndPlace"></span><span class="section-index">01</span></div>
         <div class="date-readout"><span id="date-label">--</span><span class="zone-tag" id="zone-tag">CET</span></div>
-        <p class="place-line"><span class="place-pin" aria-hidden="true">⌖</span><span id="place-label">Zschopau, Deutschland</span></p>
+        <p class="place-line"><span class="place-pin" aria-hidden="true">⌖</span><span id="place-label" data-i18n="location.observationPoint">Zschopau, Deutschland</span></p>
         <div class="time-pair">
-          <div><span class="data-label">WAHRE SONNENZEIT</span><strong id="solar-time">--:--</strong></div>
-          <div><span class="data-label">STERNZEIT</span><strong id="sidereal-time">--:--</strong></div>
+          <div><span class="data-label" data-i18n="app.trueSolarTime"></span><strong id="solar-time">--:--</strong></div>
+          <div><span class="data-label" data-i18n="app.siderealTime"></span><strong id="sidereal-time">--:--</strong></div>
         </div>
       </section>
 
       <section class="data-section events-section">
-        <div class="section-kicker"><span>TAGESBOGEN</span><span class="section-index">02</span></div>
+        <div class="section-kicker"><span data-i18n="app.dayArc"></span><span class="section-index">02</span></div>
         <div class="event-list">
-          <div class="event-row"><span class="event-symbol rise-symbol">↗</span><span>Sonnenaufgang</span><strong id="sunrise">--:--</strong></div>
-          <div class="event-row"><span class="event-symbol noon-symbol">☼</span><span>Sonnenhöchststand</span><strong id="solar-noon">--:--</strong></div>
-          <div class="event-row"><span class="event-symbol set-symbol">↘</span><span>Sonnenuntergang</span><strong id="sunset">--:--</strong></div>
+          <div class="event-row"><span class="event-symbol rise-symbol">↗</span><span data-i18n="app.sunrise"></span><strong id="sunrise">--:--</strong></div>
+          <div class="event-row"><span class="event-symbol noon-symbol">☼</span><span data-i18n="app.solarNoon"></span><strong id="solar-noon">--:--</strong></div>
+          <div class="event-row"><span class="event-symbol set-symbol">↘</span><span data-i18n="app.sunset"></span><strong id="sunset">--:--</strong></div>
         </div>
         <div class="daylight-track"><span id="daylight-bar"></span></div>
-        <div class="daylight-caption"><span>TAGESLICHT</span><strong id="daylight">--</strong></div>
+        <div class="daylight-caption"><span data-i18n="app.daylight"></span><strong id="daylight">--</strong></div>
       </section>
 
       <section class="data-section moon-section">
-        <div class="section-kicker"><span>MOND</span><span class="section-index">03</span></div>
-        <div class="moon-summary"><canvas class="moon-disc" id="moon-disc" width="96" height="96" aria-hidden="true"></canvas><div><strong id="moon-phase">--</strong><span id="moon-illumination">-- % beleuchtet</span></div></div>
-        <div class="moon-events"><span>Mondaufgang <strong id="moonrise">--:--</strong></span><span>Monduntergang <strong id="moonset">--:--</strong></span></div>
+        <div class="section-kicker"><span data-i18n="app.moon"></span><span class="section-index">03</span></div>
+        <div class="moon-summary"><canvas class="moon-disc" id="moon-disc" width="96" height="96" aria-hidden="true"></canvas><div><strong id="moon-phase">--</strong><span id="moon-illumination" data-i18n="app.moonIlluminationPlaceholder"></span></div></div>
+        <div class="moon-events"><span><span data-i18n="app.moonrise"></span> <strong id="moonrise">--:--</strong></span><span><span data-i18n="app.moonset"></span> <strong id="moonset">--:--</strong></span></div>
         <div class="moon-above-track"><span id="moon-above-bar"></span></div>
-        <div class="daylight-caption"><span>MOND ÜBER HORIZONT</span><strong id="moon-above-duration">--</strong></div>
-        <div class="moon-phase-events" id="moon-phase-events" aria-label="Nächster Neu- und Vollmond"></div>
-        <div class="astronomical-month"><span class="astronomical-month-label">ASTRONOMISCHER MONAT</span><strong id="astronomical-month-name">--</strong></div>
-        <div class="babylonian-month"><span class="babylonian-month-label">BABYLONISCHER MONAT</span><strong id="babylonian-month-name">--</strong></div>
-        <div class="hijri-month"><span class="hijri-month-label">ISLAMISCHER MONAT</span><strong id="hijri-month-name" lang="ar" dir="rtl">--</strong></div>
-        <div class="lilius-clavius-month"><span class="lilius-clavius-month-label">NACH LILIUS UND CLAVIUS</span><strong id="lilius-clavius-moons" aria-live="off">--</strong></div>
+        <div class="daylight-caption"><span data-i18n="app.moonAboveHorizon"></span><strong id="moon-above-duration">--</strong></div>
+        <div class="moon-phase-events" id="moon-phase-events" data-i18n-aria-label="app.moonPhaseEvents"></div>
+        <div class="astronomical-month"><span class="astronomical-month-label" data-i18n="app.astronomicalMonth"></span><strong id="astronomical-month-name">--</strong></div>
+        <div class="babylonian-month"><span class="babylonian-month-label" data-i18n="app.babylonianMonth"></span><strong id="babylonian-month-name">--</strong></div>
+        <div class="hijri-month"><span class="hijri-month-label" data-i18n="app.hijriMonth"></span><strong id="hijri-month-name" lang="ar" dir="rtl">--</strong></div>
+        <div class="lilius-clavius-month"><span class="lilius-clavius-month-label" data-i18n="app.liliusClavius"></span><strong id="lilius-clavius-moons" aria-live="off">--</strong></div>
       </section>
 
       <details class="settings-section" id="settings-panel">
-        <summary><span>STANDORT EINSTELLEN</span><span class="settings-plus" aria-hidden="true">+</span></summary>
+        <summary><span data-i18n="app.settings"></span><span class="settings-plus" aria-hidden="true">+</span></summary>
         <form id="location-form" class="location-form">
-          <label>Breitengrad<input id="latitude-input" type="number" step="any" min="-90" max="90" required></label>
-          <label>Längengrad<input id="longitude-input" type="number" step="any" min="-180" max="180" required></label>
-          <label class="timezone-field">Zeitzone<select id="timezone-input" required></select></label>
-          <button type="submit" class="save-button">Standort anwenden</button>
+          <label><span data-i18n="app.latitude"></span><input id="latitude-input" type="number" step="any" min="-90" max="90" required></label>
+          <label><span data-i18n="app.longitude"></span><input id="longitude-input" type="number" step="any" min="-180" max="180" required></label>
+          <label class="timezone-field"><span data-i18n="app.timeZone"></span><select id="timezone-input" required></select></label>
+          <button type="submit" class="save-button" data-i18n="app.applyLocation"></button>
           <p id="settings-error" class="settings-error" role="alert"></p>
         </form>
       </details>
-      <p class="engine-note">ASTRONOMY ENGINE <span>·</span> BERECHNUNG IM BROWSER</p>
+      <p class="engine-note">ASTRONOMY ENGINE <span>·</span> <span data-i18n="app.engineNote"></span></p>
     </aside>
   </main>
   <script type="module" src="/src/main.js"></script>

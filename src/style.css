@@ -42,8 +42,11 @@ canvas:active { cursor: grabbing; }
 #next-day { grid-area: next; }
 #now-button { grid-area: now; }
 .icon-button:hover, .text-button:hover { border-color: var(--green); color: var(--green); }
-.datetime-control { grid-area: date; min-width: 0; }
-.datetime-control input { height: 38px; width: 100%; border: 1px solid var(--line); border-radius: 3px; background: #fbfaf5; color: var(--ink); padding: 0 9px; font: 12px var(--mono); }
+.datetime-control { grid-area: date; position: relative; min-width: 0; }
+.datetime-control input { position: absolute; inset: 0; z-index: 2; height: 38px; width: 100%; opacity: 0; cursor: pointer; }
+.datetime-display { height: 38px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 3px; background: #fbfaf5; color: var(--ink); padding: 0 9px; font: 12px var(--mono); direction: inherit; white-space: nowrap; }
+.datetime-display::after { content: "◷"; margin-inline-start: 8px; color: var(--muted); }
+.datetime-control:focus-within .datetime-display { border-color: var(--green); }
 .historical-control { grid-area: historical; min-width: 0; }
 .historical-control select { height: 38px; width: 100%; border: 1px solid var(--line); border-radius: 3px; background: #fbfaf5; color: var(--ink); padding: 0 9px; font: 11px var(--mono); }
 .text-button { padding: 0 13px; font-size: 12px; }
@@ -117,7 +120,7 @@ canvas:active { cursor: grabbing; }
   .clock-frame { margin-top: 4px; }
   .clock-controls { grid-template-columns: 35px minmax(0, 1fr) 35px max-content; gap: 5px; }
   .icon-button { width: 35px; }
-  .datetime-control input { font-size: 10px; padding: 0 5px; }
+  .datetime-display { font-size: 10px; padding: 0 5px; }
   .text-button { padding: 0 9px; }
   .data-column { padding: 0 17px; }
   .date-readout { font-size: 15px; }

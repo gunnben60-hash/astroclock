@@ -162,10 +162,10 @@ function getAstronomicalMoonMonth(date) {
   for (let seasonYear = year - 1; seasonYear <= year + 1; seasonYear += 1) {
     const seasons = Astronomy.Seasons(seasonYear);
     seasonStarts.push(
-      { date: seasons.dec_solstice.date, name: "Wintermond" },
-      { date: seasons.mar_equinox.date, name: "Frühlingsmond" },
-      { date: seasons.jun_solstice.date, name: "Sommermond" },
-      { date: seasons.sep_equinox.date, name: "Herbstmond" },
+      { date: seasons.dec_solstice.date, name: "Wintermond", key: "winter" },
+      { date: seasons.mar_equinox.date, name: "Frühlingsmond", key: "spring" },
+      { date: seasons.jun_solstice.date, name: "Sommermond", key: "summer" },
+      { date: seasons.sep_equinox.date, name: "Herbstmond", key: "autumn" },
     );
   }
 
@@ -199,6 +199,8 @@ function getAstronomicalMoonMonth(date) {
 
   return {
     name: `${currentSeason.name}${ordinal > 1 ? ` ${ordinal}` : ""}`,
+    key: currentSeason.key,
+    ordinal,
     start: previousNewMoon.date,
   };
 }
@@ -392,6 +394,7 @@ export function calculateAstroData({
   longitude = 13.066667,
   elevationMeters = 0,
   timeZone = "Europe/Berlin",
+  locale = "de-DE",
 } = {}) {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
     throw new TypeError("date must be a valid JavaScript Date.");
@@ -437,7 +440,7 @@ export function calculateAstroData({
     date: new Date(date),
     utc: date.toISOString(),
     localDate,
-    localTime: new Intl.DateTimeFormat("de-DE", {
+    localTime: new Intl.DateTimeFormat(locale, {
       timeZone,
       hour: "2-digit",
       minute: "2-digit",
@@ -457,6 +460,8 @@ export function calculateAstroData({
     moon: {
       ...moonPosition,
       astronomicalMonth: astronomicalMonth.name,
+      astronomicalMonthKey: astronomicalMonth.key,
+      astronomicalMonthOrdinal: astronomicalMonth.ordinal,
       babylonianMonth: getAstronomicalBabylonianMonthName(astronomicalMonth.start, observer),
       liliusClaviusMonth: getLiliusClaviusMonthName(astronomicalMonth.start, timeZone),
       liliusClaviusDay: {
@@ -495,9 +500,13 @@ export function calculateAstroData({
 }
 
 /** Format an event Date in the configured timezone; null stays null. */
-export function formatLocalDateTime(date, timeZone = "Europe/Berlin") {
+export function formatLocalDateTime(
+  date,
+  timeZone = "Europe/Berlin",
+  locale = "de-DE",
+) {
   if (date === null || date === undefined) return null;
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(locale, {
     timeZone,
     dateStyle: "short",
     timeStyle: "medium",

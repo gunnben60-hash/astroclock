@@ -8,6 +8,12 @@ import {
   projectAltitudeLine,
   projectDeclination,
 } from "./projection.js";
+import {
+  activeLocale,
+  applyTranslations,
+  intlLocale,
+  t,
+} from "./i18n.js";
 
 const DEFAULT_LOCATION = {
   latitude: 50.75,
@@ -34,11 +40,20 @@ const PLANET_SYMBOLS = {
 const canvas = document.querySelector("#astro-clock");
 const context = canvas.getContext("2d");
 const dateInput = document.querySelector("#datetime-input");
+const dateInputDisplay = document.querySelector("#datetime-display");
 const historicalEventInput = document.querySelector("#historical-event");
 const locationForm = document.querySelector("#location-form");
 const timeZoneInput = document.querySelector("#timezone-input");
 const settingsError = document.querySelector("#settings-error");
 const formatterCache = new Map();
+const localizedDigitMap = new Map();
+for (let digit = 0; digit <= 9; digit += 1) {
+  const localizedDigit = new Intl.NumberFormat(intlLocale, {
+    useGrouping: false,
+  }).format(digit);
+  localizedDigitMap.set(String(digit), localizedDigit);
+  localizedDigitMap.set(localizedDigit, String(digit));
+}
 let location = { ...readLocation(), timeZone: CLIENT_TIME_ZONE };
 let locationSource = "detecting";
 let detectedPlace = "";
@@ -88,7 +103,7 @@ function populateTimeZoneOptions() {
 function getBrowserLocation() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("Browser-Geolokalisierung ist nicht verfügbar."));
+      reject(new Error(t("errors.geolocationUnavailable")));
       return;
     }
     navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -101,16 +116,19 @@ function getBrowserLocation() {
 
 async function getApproximateLocation() {
   const response = await fetch("https://ipapi.co/json/", {
-    headers: { Accept: "application/json" },
+    headers: {
+      Accept: "application/json",
+      "Accept-Language": intlLocale,
+    },
   });
-  if (!response.ok) throw new Error("IP-Standortdienst ist nicht erreichbar.");
+  if (!response.ok) throw new Error(t("errors.locationServiceUnavailable"));
 
   const result = await response.json();
   const latitude = Number(result.latitude);
   const longitude = Number(result.longitude);
   if (result.error || !Number.isFinite(latitude) || Math.abs(latitude) > 90
     || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
-    throw new Error("IP-Standortdienst lieferte keine gültigen Koordinaten.");
+    throw new Error(t("errors.locationServiceInvalid"));
   }
   return { latitude, longitude, countryName: result.country_name };
 }
@@ -119,10 +137,10 @@ async function getPlaceName(latitude, longitude) {
   const query = new URLSearchParams({
     latitude: String(latitude),
     longitude: String(longitude),
-    localityLanguage: "de",
+    localityLanguage: activeLocale,
   });
   const response = await fetch(`https://api-bdc.io/data/reverse-geocode-client?${query}`);
-  if (!response.ok) throw new Error("Reverse-Geocoding ist nicht verfügbar.");
+  if (!response.ok) throw new Error(t("errors.reverseGeocodingUnavailable"));
 
   const result = await response.json();
   const city = result.city || result.locality;
@@ -172,11 +190,22 @@ async function detectClientLocation() {
 }
 
 function getFormatter(timeZone, options) {
-  const key = `${timeZone}:${JSON.stringify(options)}`;
+  const key = `${intlLocale}:${timeZone}:${JSON.stringify(options)}`;
   if (!formatterCache.has(key)) {
-    formatterCache.set(key, new Intl.DateTimeFormat("de-DE", { timeZone, ...options }));
+    formatterCache.set(key, new Intl.DateTimeFormat(intlLocale, { timeZone, ...options }));
   }
   return formatterCache.get(key);
+}
+
+function localizedDigits(value) {
+  return String(value).replace(/[0-9]/g, (digit) => localizedDigitMap.get(digit) ?? digit);
+}
+
+function parseLocalizedInteger(value) {
+  const normalized = [...value]
+    .map((character) => localizedDigitMap.get(character) ?? character)
+    .join("");
+  return Number(normalized);
 }
 
 function zonedParts(date, timeZone) {
@@ -185,7 +214,7 @@ function zonedParts(date, timeZone) {
     hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   }).formatToParts(date)
     .filter((part) => part.type !== "literal")
-    .map((part) => [part.type, Number(part.value)]));
+    .map((part) => [part.type, parseLocalizedInteger(part.value)]));
 }
 
 function localDateTimeToDate(value, timeZone) {
@@ -210,9 +239,18 @@ function localInputValue(date) {
   return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}T${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
 }
 
+function localizedDateTime(date) {
+  return new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(date);
+}
+
 function formatClockHours(hours) {
   const totalMinutes = Math.floor((((hours % 24) + 24) % 24) * 60 + 0.5);
-  return `${String(Math.floor(totalMinutes / 60) % 24).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+  const hour = String(Math.floor(totalMinutes / 60) % 24).padStart(2, "0");
+  const minute = String(totalMinutes % 60).padStart(2, "0");
+  return `${localizedDigits(hour)}:${localizedDigits(minute)}`;
 }
 
 function formatEvent(date) {
@@ -221,9 +259,12 @@ function formatEvent(date) {
 }
 
 function formatDuration(hours) {
-  if (hours === null) return "Nicht verfügbar";
+  if (hours === null) return t("duration.unavailable");
   const roundedMinutes = Math.round(hours * 60);
-  return `${Math.floor(roundedMinutes / 60)} Std. ${String(roundedMinutes % 60).padStart(2, "0")} Min.`;
+  return t("duration.format", {
+    hours: localizedDigits(Math.floor(roundedMinutes / 60)),
+    minutes: localizedDigits(String(roundedMinutes % 60).padStart(2, "0")),
+  });
 }
 
 function eclipticLongitudeToRightAscension(longitudeDegrees) {
@@ -257,13 +298,17 @@ function eclipticToEquatorial(longitudeDegrees, latitudeDegrees) {
 
 function render() {
   try {
-    currentData = calculateAstroData({ date: selectedDate, ...location });
+    currentData = calculateAstroData({
+      date: selectedDate,
+      locale: intlLocale,
+      ...location,
+    });
     lastCalculatedMinute = Math.floor(selectedDate.getTime() / 60000);
     updateDisplay(currentData);
     drawClock(currentData);
     settingsError.textContent = "";
   } catch (error) {
-    settingsError.textContent = error.message;
+    settingsError.textContent = t("errors.calculation", { message: error.message });
   }
 }
 
@@ -276,17 +321,17 @@ function updateDisplay(data) {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   }).format(selectedDate);
   document.querySelector("#zone-tag").textContent = shortZone;
-  document.querySelector("#coordinates-label").textContent = `${Math.abs(location.latitude).toFixed(4)}° ${location.latitude >= 0 ? "N" : "S"} · ${Math.abs(location.longitude).toFixed(4)}° ${location.longitude >= 0 ? "E" : "W"}`;
+  document.querySelector("#coordinates-label").textContent = `${Math.abs(location.latitude).toFixed(4)}° ${location.latitude >= 0 ? t("coordinates.north") : t("coordinates.south")} · ${Math.abs(location.longitude).toFixed(4)}° ${location.longitude >= 0 ? t("coordinates.east") : t("coordinates.west")}`;
   const placeLabels = {
-    detecting: "Standort wird ermittelt…",
-    exact: "Aktueller Standort",
-    approximate: "Ungefährer Standort",
-    manual: "Manuell eingestellt",
-    fallback: "Standort nicht ermittelt",
+    detecting: t("location.detecting"),
+    exact: t("location.exact"),
+    approximate: t("location.approximate"),
+    manual: t("location.manual"),
+    fallback: t("location.fallback"),
   };
   document.querySelector("#place-label").textContent = detectedPlace
     || placeLabels[locationSource]
-    || "Beobachtungsort";
+    || t("location.observationPoint");
   document.querySelector("#solar-time").textContent = formatClockHours(data.trueSolarTimeHours);
   document.querySelector("#sidereal-time").textContent = formatClockHours(data.siderealTimeHours);
   document.querySelector("#sunrise").textContent = formatEvent(data.events.sunrise);
@@ -298,11 +343,13 @@ function updateDisplay(data) {
   document.querySelector("#daylight-bar").style.width = `${Math.max(0, Math.min(100, (data.events.daylightHours ?? 0) / 24 * 100))}%`;
   document.querySelector("#moon-above-duration").textContent = formatDuration(data.events.moonAboveHorizonHours);
   document.querySelector("#moon-above-bar").style.width = `${Math.max(0, Math.min(100, (data.events.moonAboveHorizonHours ?? 0) / 24 * 100))}%`;
-  document.querySelector("#moon-illumination").textContent = `${Math.round(data.moon.illuminationPercent)} % beleuchtet`;
+  document.querySelector("#moon-illumination").textContent = t("moon.illumination", {
+    percent: localizedDigits(Math.round(data.moon.illuminationPercent)),
+  });
   document.querySelector("#moon-phase").textContent = getMoonPhase(data.moon.phaseAngleDegrees);
   drawMoonDisc(data.moon.phaseAngleDegrees);
   updateMoonPhaseEvents(data.moon);
-  document.querySelector("#astronomical-month-name").textContent = data.moon.astronomicalMonth;
+  document.querySelector("#astronomical-month-name").textContent = formatAstronomicalMonth(data.moon);
   document.querySelector("#babylonian-month-name").textContent = data.moon.babylonianMonth;
   document.querySelector("#hijri-month-name").textContent = new Intl.DateTimeFormat(
     "ar-SA-u-ca-islamic-umalqura",
@@ -310,27 +357,28 @@ function updateDisplay(data) {
   ).format(selectedDate);
   updateLiliusClaviusMoons(data.moon.liliusClaviusDay);
   dateInput.value = localInputValue(selectedDate);
+  dateInputDisplay.textContent = localizedDateTime(selectedDate);
   document.querySelector("#latitude-input").value = location.latitude;
   document.querySelector("#longitude-input").value = location.longitude;
   timeZoneInput.value = location.timeZone;
   document.querySelector("#live-button").classList.toggle("is-live", live);
   document.querySelector("#live-button").setAttribute("aria-pressed", String(live));
-  document.querySelector("#live-button").innerHTML = `<span class="live-dot"></span> ${live ? "LIVE" : "PAUSIERT"}`;
-  if (!Number.isFinite(parts.year)) throw new Error("Die gewählte Zeitzone ist ungültig.");
+  document.querySelector("#live-button").innerHTML = `<span class="live-dot"></span> ${live ? t("live.active") : t("live.paused")}`;
+  if (!Number.isFinite(parts.year)) throw new Error(t("errors.invalidTimeZone"));
 }
 
 function updateLiliusClaviusMoons({ goldenNumber, newMoon, fullMoon }) {
   // Drei feste Spalten: goldene Zahl, Neumond, Vollmond. Leere Spalten bleiben als Platzhalter stehen.
-  const slots = [["⚫", "Neumond", newMoon], ["⚪", "Vollmond", fullMoon]].map(([symbol, label, numbers]) => {
+  const slots = [["⚫", t("lilius.newMoon"), newMoon], ["⚪", t("lilius.fullMoon"), fullMoon]].map(([symbol, label, numbers]) => {
     const group = document.createElement("span");
     group.className = "lilius-clavius-group";
     if (!numbers.length) return group;
-    group.title = `${label} (goldene Zahl)`;
+    group.title = t("lilius.goldenNumberInYear", { label });
     group.append(symbol, " ");
     numbers.forEach((number, index) => {
       if (index) group.append(" ");
       const item = document.createElement("span");
-      item.textContent = number;
+      item.textContent = localizedDigits(number);
       if (number === goldenNumber) item.className = "lilius-clavius-current";
       group.append(item);
     });
@@ -339,27 +387,36 @@ function updateLiliusClaviusMoons({ goldenNumber, newMoon, fullMoon }) {
   const container = document.querySelector("#lilius-clavius-moons");
   const current = document.createElement("span");
   current.className = "lilius-clavius-golden";
-  current.title = "Goldene Zahl des Jahres";
-  current.textContent = `(${goldenNumber})`;
+  current.title = t("lilius.goldenNumber");
+  current.textContent = `(${localizedDigits(goldenNumber)})`;
   container.replaceChildren(current, ...slots);
 }
 
 function getMoonPhase(phaseAngleDegrees) {
   const phaseAngle = ((phaseAngleDegrees % 360) + 360) % 360;
-  if (phaseAngle <= 15 || phaseAngle >= 345) return "Neumond";
-  if (phaseAngle < 83) return "Zunehmende Sichel";
-  if (phaseAngle <= 97) return "Erstes Viertel";
-  if (phaseAngle < 165) return "Zunehmender Mond";
-  if (phaseAngle <= 195) return "Vollmond";
-  if (phaseAngle < 263) return "Abnehmender Mond";
-  if (phaseAngle <= 277) return "Letztes Viertel";
-  return "Abnehmende Sichel";
+  if (phaseAngle <= 15 || phaseAngle >= 345) return t("moon.new");
+  if (phaseAngle < 83) return t("moon.waxingCrescent");
+  if (phaseAngle <= 97) return t("moon.firstQuarter");
+  if (phaseAngle < 165) return t("moon.waxing");
+  if (phaseAngle <= 195) return t("moon.full");
+  if (phaseAngle < 263) return t("moon.waning");
+  if (phaseAngle <= 277) return t("moon.lastQuarter");
+  return t("moon.waningCrescent");
+}
+
+function formatAstronomicalMonth(moon) {
+  const season = t(`moon.season.${moon.astronomicalMonthKey}`);
+  if (moon.astronomicalMonthOrdinal <= 1) return season;
+  return t("moon.seasonOrdinal", {
+    season,
+    ordinal: moon.astronomicalMonthOrdinal,
+  });
 }
 
 function updateMoonPhaseEvents(moon) {
   const upcomingPhases = [
-    { name: "Neumond", date: moon.nextNewMoon },
-    { name: "Vollmond", date: moon.nextFullMoon },
+    { name: t("moon.new"), date: moon.nextNewMoon },
+    { name: t("moon.full"), date: moon.nextFullMoon },
   ].sort((left, right) => left.date - right.date);
   const formatter = getFormatter(location.timeZone, {
     day: "2-digit",
@@ -802,14 +859,14 @@ function drawClock(data) {
     siderealAngle,
   );
   const bodies = [
-    { name: "Sonne", body: data.sun, color: "#d89432" },
+    { kind: "sun", body: data.sun, color: "#d89432" },
     {
-      name: "Mond",
+      kind: "moon",
       body: { ...data.moon, ...geocentricMoon },
       color: "#667b83",
     },
     ...data.planets.map((planet) => ({
-      name: planet.name,
+      kind: "planet",
       body: planet,
       color: "#aeb9bd",
       symbol: PLANET_SYMBOLS[planet.name],
@@ -825,9 +882,9 @@ function drawClock(data) {
     context.strokeStyle = `${item.color}55`;
     context.lineWidth = 1;
     context.stroke();
-    if (item.name === "Sonne") {
+    if (item.kind === "sun") {
       drawSunSphere(context, point.x, point.y, 12);
-    } else if (item.name === "Mond") {
+    } else if (item.kind === "moon") {
       drawMoonSphere(context, point.x, point.y, 11.3, moonLightDirection);
     } else {
       drawSilverSphere(context, point.x, point.y, 6);
@@ -889,7 +946,7 @@ dateInput.addEventListener("change", () => {
     selectedDate = localDateTimeToDate(dateInput.value, location.timeZone);
     render();
   } catch (error) {
-    settingsError.textContent = error.message;
+    settingsError.textContent = t("errors.date", { message: error.message });
   }
 });
 
@@ -903,7 +960,7 @@ historicalEventInput.addEventListener("change", () => {
     );
     render();
   } catch (error) {
-    settingsError.textContent = error.message;
+    settingsError.textContent = t("errors.date", { message: error.message });
   } finally {
     historicalEventInput.value = "";
   }
@@ -930,10 +987,14 @@ locationForm.addEventListener("submit", async (event) => {
     timeZone: timeZoneInput.value,
   };
   try {
-    new Intl.DateTimeFormat("de-DE", { timeZone: nextLocation.timeZone }).format(selectedDate);
+    try {
+      new Intl.DateTimeFormat(intlLocale, { timeZone: nextLocation.timeZone }).format(selectedDate);
+    } catch {
+      throw new RangeError(t("errors.invalidTimeZone"));
+    }
     if (!Number.isFinite(nextLocation.latitude) || Math.abs(nextLocation.latitude) > 90
       || !Number.isFinite(nextLocation.longitude) || Math.abs(nextLocation.longitude) > 180) {
-      throw new RangeError("Breiten- oder Längengrad liegt außerhalb des gültigen Bereichs.");
+      throw new RangeError(t("errors.invalidCoordinates"));
     }
     const requestId = ++locationRequestId;
     location = nextLocation;
@@ -949,7 +1010,7 @@ locationForm.addEventListener("submit", async (event) => {
     }
     if (requestId === locationRequestId && locationSource === "manual") render();
   } catch (error) {
-    settingsError.textContent = `Standort konnte nicht übernommen werden: ${error.message}`;
+    settingsError.textContent = t("errors.locationApply", { message: error.message });
   }
 });
 
@@ -993,6 +1054,7 @@ window.setInterval(() => {
   }
 }, 1000);
 
+applyTranslations();
 populateTimeZoneOptions();
 render();
 detectClientLocation();
