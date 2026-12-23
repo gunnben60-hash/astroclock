@@ -10,6 +10,8 @@ import sk from "./src/locales/sk.js";
 import es from "./src/locales/es.js";
 import ru from "./src/locales/ru.js";
 import ar from "./src/locales/ar.js";
+import pl from "./src/locales/pl.js";
+import it from "./src/locales/it.js";
 
 function getKeys(value, prefix = "") {
   return Object.entries(value).flatMap(([key, child]) => {
@@ -49,6 +51,14 @@ test("Browser-Sprache wird gegen lokale Übersetzungen aufgelöst", () => {
     language: "ar",
     intlLocale: "ar-SA",
   });
+  assert.deepEqual(resolveBrowserLocale(["pl-PL", "de-DE"]), {
+    language: "pl",
+    intlLocale: "pl-PL",
+  });
+  assert.deepEqual(resolveBrowserLocale(["it-IT", "de-DE"]), {
+    language: "it",
+    intlLocale: "it-IT",
+  });
   assert.deepEqual(resolveBrowserLocale(["fr-FR"]), {
     language: "fr",
     intlLocale: "fr-FR",
@@ -63,6 +73,8 @@ test("alle Übersetzungen haben dieselben Schlüssel", () => {
   assert.deepEqual(getKeys(es).sort(), getKeys(de).sort());
   assert.deepEqual(getKeys(ru).sort(), getKeys(de).sort());
   assert.deepEqual(getKeys(ar).sort(), getKeys(de).sort());
+  assert.deepEqual(getKeys(pl).sort(), getKeys(de).sort());
+  assert.deepEqual(getKeys(it).sort(), getKeys(de).sort());
 });
 
 test("alle statischen Übersetzungsschlüssel sind vorhanden", () => {
@@ -77,6 +89,8 @@ test("alle statischen Übersetzungsschlüssel sind vorhanden", () => {
   const esKeys = getKeys(es);
   const ruKeys = getKeys(ru);
   const arKeys = getKeys(ar);
+  const plKeys = getKeys(pl);
+  const itKeys = getKeys(it);
   keys.forEach((key) => {
     assert.ok(deKeys.includes(key), `Fehlender deutscher Schlüssel: ${key}`);
     assert.ok(enKeys.includes(key), `Fehlender englischer Schlüssel: ${key}`);
@@ -86,5 +100,7 @@ test("alle statischen Übersetzungsschlüssel sind vorhanden", () => {
     assert.ok(esKeys.includes(key), `Fehlender spanischer Schlüssel: ${key}`);
     assert.ok(ruKeys.includes(key), `Fehlender russischer Schlüssel: ${key}`);
     assert.ok(arKeys.includes(key), `Fehlender arabischer Schlüssel: ${key}`);
+    assert.ok(plKeys.includes(key), `Fehlender polnischer Schlüssel: ${key}`);
+    assert.ok(itKeys.includes(key), `Fehlender italienischer Schlüssel: ${key}`);
   });
 });

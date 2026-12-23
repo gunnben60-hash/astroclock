@@ -6,8 +6,10 @@ import sk from "./locales/sk.js";
 import es from "./locales/es.js";
 import ru from "./locales/ru.js";
 import ar from "./locales/ar.js";
+import pl from "./locales/pl.js";
+import it from "./locales/it.js";
 
-const translations = { de, en, cs, fr, sk, es, ru, ar };
+const translations = { de, en, cs, fr, sk, es, ru, ar, pl, it };
 const FALLBACK_LANGUAGE = "de";
 
 export function resolveBrowserLocale(languages = []) {
