@@ -90,7 +90,7 @@ export default {
     "geolocationUnavailable": "La geolocalizzazione del browser non è disponibile.",
     "locationServiceUnavailable": "Il servizio di localizzazione IP non è disponibile.",
     "locationServiceInvalid": "Il servizio di localizzazione IP non ha restituito coordinate valide.",
-    "reverseGeocodingUnavailable": "Il geocodifica inversa non è disponibile.",
+    "reverseGeocodingUnavailable": "La geocodifica inversa non è disponibile.",
     "invalidTimeZone": "Il fuso orario selezionato non è valido.",
     "invalidCoordinates": "La latitudine o la longitudine è fuori dall'intervallo valido.",
     "locationApply": "Impossibile applicare il luogo: {message}",

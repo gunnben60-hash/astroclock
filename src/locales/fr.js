@@ -31,7 +31,7 @@ export default {
     "moonPhaseEvents": "Prochaine nouvelle Lune et prochaine pleine Lune",
     "astronomicalMonth": "MOIS ASTRONOMIQUE",
     "babylonianMonth": "MOIS BABYLONIEN",
-    "hijriMonth": "MOIS HIJRÏ",
+    "hijriMonth": "MOIS HIJRI",
     "liliusClavius": "SELON LILIUS ET CLAVIUS",
     "settings": "DÉFINIR LE LIEU",
     "latitude": "Latitude",

@@ -24,7 +24,7 @@ export default {
     "sunset": "Zachód Słońca",
     "daylight": "ŚWIATŁO DZIEŃNE",
     "moon": "KSIĘŻYC",
-    "moonIlluminationPlaceholder": "-- % oświetlone",
+    "moonIlluminationPlaceholder": "-- % oświetlony",
     "moonrise": "Wschód Księżyca",
     "moonset": "Zachód Księżyca",
     "moonAboveHorizon": "KSIĘŻYC NAD HORYZONTEM",
@@ -53,7 +53,7 @@ export default {
     "format": "{hours} godz. {minutes} min"
   },
   "moon": {
-    "illumination": "{percent} % oświetlone",
+    "illumination": "{percent} % oświetlony",
     "new": "Nów",
     "waxingCrescent": "Wzrastający sierp",
     "firstQuarter": "Pierwsza kwadra",

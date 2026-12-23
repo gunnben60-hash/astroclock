@@ -30,7 +30,7 @@ export default {
     "moonAboveHorizon": "MESIAC NAD HORIZONTOM",
     "moonPhaseEvents": "Najbližší nov a spln",
     "astronomicalMonth": "ASTRONOMICKÝ MESIAC",
-    "babylonianMonth": "BABYLONSKEJ MESIAC",
+    "babylonianMonth": "BABYLONSÝ MESIAC",
     "hijriMonth": "ISLÁMSKY MESIAC",
     "liliusClavius": "PODĽA LILIA A CLAVIA",
     "settings": "NASTAVIŤ MIESTO",
@@ -66,7 +66,7 @@ export default {
       "winter": "Zimný mesiac",
       "spring": "Jarný mesiac",
       "summer": "Letný mesiac",
-      "autumn": "Jeseňný mesiac"
+      "autumn": "Jesenný mesiac"
     },
     "seasonOrdinal": "{season} {ordinal}"
   },
